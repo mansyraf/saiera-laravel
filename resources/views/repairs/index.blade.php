@@ -248,7 +248,7 @@
                                                     @endswitch
                                                 </div>
                                                 <div>
-                                                    <h6 class="mb-0 text-sm">{{ ucfirst($repair->device_type) }}</h6>
+                                                    <h6 class="mb-0 text-sm">{{ $repair->brand }}</h6>
                                                     <p class="text-xs text-secondary mb-0">{{ ($repair->model)  }}</p>
                                                 </div>
                                             </div>
@@ -290,7 +290,7 @@
                                         <td class="align-middle">
                                             <div class="d-flex gap-2">
                                                 @if ($repair->status === 'active')
-                                                    <a href="{{ route('repairs.show', $repair->id) }}" class="btn btn-sm bg-gradient-success shadow-sm">
+                                                    <a href="{{ route('repairs.diagnosis', $repair->id) }}" class="btn btn-sm bg-gradient-success shadow-sm">
                                                         <i class="fas fa-play me-1"></i> Continue
                                                     </a>
                                                 @elseif ($repair->status === 'paused')
@@ -502,3 +502,6 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 </style>
 @endsection
+
+
+

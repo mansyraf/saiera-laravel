@@ -1,0 +1,3 @@
+Find and replace in repairs/index.blade.php line 252:
+FROM: {{ ucfirst($repair->device_type) }}
+TO: {{ $repair->brand }}

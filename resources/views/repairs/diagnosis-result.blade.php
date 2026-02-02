@@ -200,46 +200,120 @@
             </div>
 
             {{-- Info Box --}}
-            <div class="alert alert-info rounded-3 border-0 mb-0" role="alert">
-                <div class="d-flex align-items-start">
-                    <i class="fas fa-info-circle me-3 mt-1" style="font-size: 1.1rem;"></i>
-                    <div>
-                        <strong>Important:</strong> This diagnosis is based on AI analysis of your answers. 
-                        Always follow safety guidelines and instructions carefully. If you're unsure at any point, 
-                        stop the repair and seek professional help.
-                    </div>
-                </div>
-            </div>
+<div class="bg-light rounded p-3 mb-0">
+    <div class="d-flex align-items-start">
+        <div class="flex-shrink-0 me-3">
+            <i class="fas fa-exclamation-circle text-warning"></i>
+        </div>
+        <div class="flex-grow-1">
+            <p class="text-sm text-muted mb-0">
+                <strong>Important:</strong> This diagnosis is based on AI analysis of your answers. 
+                Always follow safety guidelines and instructions carefully. If you're unsure at any point, 
+                stop the repair and seek professional help.
+            </p>
+        </div>
+    </div>
+</div>
         </div>
     </div>
 </div>
 
 {{-- Styling --}}
 <style>
+    /* Updated to match the approved "Tip" box style - removing gradients */
     .bg-gradient-success {
-        background: linear-gradient(45deg, #28a745, #20c997) !important;
+        background-color: #28a745 !important;
     }
 
     .bg-gradient-primary {
-        background: linear-gradient(45deg, #0d6efd, #0dcaf0) !important;
+        background-color: #0d6efd !important;
     }
 
     .btn-gradient-primary {
         background: linear-gradient(45deg, #0d6efd, #0dcaf0);
         border: none;
         color: white;
-        font-weight: 600;
     }
 
     .btn-gradient-primary:hover {
         background: linear-gradient(45deg, #0a58ca, #09b4d4);
         color: white;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
     }
 
     .progress-bar {
-        background: linear-gradient(90deg, #28a745, #20c997);
+        background-color: #0d6efd !important; /* Changed from gradient to solid */
+    }
+
+    /* Keep the approved styles from the "Tip" box */
+    .diagnosis-option:checked + .form-check-label {
+        background: #e7f3ff !important;
+        border-color: #0d6efd !important;
+        border-width: 2px !important;
+    }
+
+    .form-check-label {
+        cursor: pointer;
+    }
+
+    .form-check-label:hover {
+        background: #f0f0f0 !important;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .bg-gradient-info {
+        background: linear-gradient(45deg, #0d6efd, #0dcaf0);
     }
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // Session warning - prevent sidebar navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        const repairId = '{{ $repair->id }}';
+        
+        document.querySelectorAll('.sidenav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Don't intercept links that are meant for repair controls
+                if (!this.closest('form')) {
+                    e.preventDefault();
+                    
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Abandon Repair Session?',
+                        html: 'You are currently in a repair session. Navigating away will <strong>abandon</strong> the session and you will lose your progress.',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Yes, Abandon Session',
+                        cancelButtonText: 'Stay and Continue'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            const targetHref = this.getAttribute('href');
+                            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                            const body = new URLSearchParams();
+                            body.append('_token', csrfToken);
+
+                            fetch(`/repairs/${repairId}/end-session`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': csrfToken,
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json'
+                                },
+                                body: body
+                            }).then(() => {
+                                window.location.href = targetHref;
+                            }).catch(() => {
+                                Swal.fire('Error', 'Failed to end session. Please try again.', 'error');
+                            });
+                        }
+                    });
+                }
+            });
+        });
+    });
+</script>
 @endsection

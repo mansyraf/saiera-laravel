@@ -141,12 +141,16 @@
                     </div>
 
                     {{-- Tip --}}
-                    <div class="alert alert-info rounded-3 border-0 mb-0" role="alert">
-                        <div class="d-flex align-items-center">
-                            <i class="fas fa-lightbulb me-3" style="font-size: 1.2rem;"></i>
-                            <div>
-                                <strong>Tip:</strong> Answer each question based on your actual experience with the device. 
-                                Accurate answers help us provide better diagnosis and repair guidance.
+                    <div class="bg-light rounded p-3 mb-0">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <i class="fas fa-info-circle text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-sm text-muted mb-0">
+                                    <strong>Tip:</strong> Answer each question based on your actual experience with the device. 
+                                    Accurate answers help us provide better diagnosis and repair guidance.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -193,7 +197,55 @@
 </style>
 
 {{-- JavaScript for form validation and navigation --}}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+    // Session warning - prevent sidebar navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        const repairId = '{{ $repair->id }}';
+        
+        document.querySelectorAll('.sidenav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Don't intercept links that are meant for repair controls
+                if (!this.closest('form')) {
+                    e.preventDefault();
+                    
+                    const targetHref = this.getAttribute('href');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Abandon Repair Session?',
+                        html: 'You are currently in a repair session. Navigating away will <strong>abandon</strong> the session and you will lose your progress.',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Yes, Abandon Session',
+                        cancelButtonText: 'Stay and Continue'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                            const body = new URLSearchParams();
+                            body.append('_token', csrfToken);
+                            body.append('_method', 'PUT');
+
+                            fetch(`/repairs/${repairId}/abandon`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': csrfToken,
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json'
+                                },
+                                body: body
+                            }).then(() => {
+                                window.location.href = targetHref;
+                            }).catch(() => {
+                                Swal.fire('Error', 'Failed to abandon repair. Please try again.', 'error');
+                            });
+                        }
+                    });
+                }
+            });
+        });
+    });
+
     // Form validation
     document.getElementById('diagnosisForm').addEventListener('submit', function (e) {
         const selected = document.querySelector('input[name="answer"]:checked');

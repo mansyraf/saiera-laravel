@@ -53,22 +53,39 @@
                                 <i class="fas fa-laptop me-2 text-primary"></i>
                                 Device Type
                             </label>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="card border-0 shadow-sm hover-lift device-option" data-value="laptop">
-                                        <div class="card-body p-4 text-center">
-                                            <div class="mb-3">
-                                                <div class="d-inline-flex align-items-center justify-content-center bg-gradient-primary shadow border-radius-md" style="width: 64px; height: 64px;">
-                                                    <i class="fas fa-laptop text-white fa-2x"></i>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body p-4">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-3 text-center">
+                                                <div class="mb-3">
+                                                    <div class="d-inline-flex align-items-center justify-content-center bg-gradient-primary shadow border-radius-md" style="width: 80px; height: 80px;">
+                                                        <i class="fas fa-laptop text-white fa-3x"></i>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <h6 class="mb-2">Laptop</h6>
-                                            <p class="text-sm text-muted mb-0">Desktop computers, notebooks</p>
-                                            <input type="radio" name="device_type" value="laptop" class="d-none" checked>
+                                            <div class="col-md-9">
+                                                <h5 class="mb-2">Laptop Repair</h5>
+                                                <p class="text-muted mb-3">
+                                                    Desktop computers, notebooks, and laptop devices. Select this option for all laptop-related repairs.
+                                                </p>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="device_type" id="laptop" value="laptop" checked>
+                                                        <label class="form-check-label fw-semibold" for="laptop">
+                                                            Selected
+                                                        </label>
+                                                    </div>
+                                                    <span class="mx-2 text-muted">•</span>
+                                                    <small class="text-muted">Only laptop repairs are currently supported</small>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                        </div>
                             <input type="hidden" name="device_type" id="selectedDevice" value="laptop" required>
                         </div>
 
@@ -133,26 +150,39 @@
                                 <i class="fas fa-cogs me-2 text-info"></i>
                                 Repair Mode
                             </label>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="card border-0 shadow-sm hover-lift repair-option" data-value="standard">
-                                        <div class="card-body p-4">
-                                            <div class="d-flex align-items-start">
-                                                <div class="me-3">
-                                                    <div class="d-inline-flex align-items-center justify-content-center bg-gradient-success shadow border-radius-md" style="width: 40px; height: 40px;">
-                                                        <i class="fas fa-wrench text-white"></i>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body p-4">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-2 text-center">
+                                                <div class="mb-3">
+                                                    <div class="d-inline-flex align-items-center justify-content-center bg-gradient-success shadow border-radius-md" style="width: 60px; height: 60px;">
+                                                        <i class="fas fa-wrench text-white fa-2x"></i>
                                                     </div>
                                                 </div>
-                                                <div>
-                                                    <h6 class="mb-1">Standard Repair</h6>
-                                                    <p class="text-sm text-muted mb-0">Standard troubleshooting and repair process</p>
-                                                    <input type="radio" name="repair_mode" value="standard" class="d-none" checked>
+                                            </div>
+                                            <div class="col-md-10">
+                                                <h5 class="mb-2">Standard Repair</h5>
+                                                <p class="text-muted mb-3">
+                                                    Standard troubleshooting and repair process. Recommended for most laptop repairs.
+                                                </p>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="repair_mode" id="standard" value="standard" checked>
+                                                        <label class="form-check-label fw-semibold text-success" for="standard">
+                                                            Selected
+                                                        </label>
+                                                    </div>
+                                                    <span class="mx-2 text-muted">•</span>
+                                                    <small class="text-muted">This is the default and only available repair mode</small>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                        </div>
                             <input type="hidden" name="repair_mode" id="selectedRepairMode" value="standard">
                         </div>
 

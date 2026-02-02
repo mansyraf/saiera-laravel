@@ -370,4 +370,35 @@
         background: linear-gradient(90deg, #28a745, #20c997);
     }
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // Session warning - prevent sidebar navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.sidenav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                // Don't intercept links that are meant for repair controls
+                if (!this.closest('form')) {
+                    e.preventDefault();
+                    
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Abandon Repair Session?',
+                        html: 'You are currently in a repair session. Navigating away will <strong>abandon</strong> the session and you will lose your progress.',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Yes, Abandon Session',
+                        cancelButtonText: 'Stay and Continue'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Proceed to navigate away
+                            window.location.href = this.getAttribute('href');
+                        }
+                    });
+                }
+            });
+        });
+    });
+</script>
 @endsection

@@ -33,6 +33,9 @@
 
     <meta http-equiv="Permissions-Policy" content="geolocation=(self)">
 
+    <!-- CSRF Token for JS requests -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
 

@@ -181,21 +181,6 @@
                                             : asset('argon/assets/img/team-2.jpg') }}"
                                         class="w-100 h-100 rounded-circle object-fit-cover border border-4 border-white shadow">
                                 </div>
-
-                                <input type="file" 
-                                    name="profile_image" 
-                                    id="profile_image"
-                                    accept="image/*"
-                                    hidden
-                                    onchange="this.form.submit()">
-
-                                <div class="position-absolute bottom-0 end-0 translate-middle">
-                                    <button type="button"
-                                            onclick="document.getElementById('profile_image').click()"
-                                            class="btn btn-sm bg-gradient-primary rounded-circle p-2 shadow">
-                                        <i class="fas fa-camera text-white"></i>
-                                    </button>
-                                </div>
                             </div>
                         </form>
 

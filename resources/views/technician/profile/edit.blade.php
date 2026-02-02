@@ -8,7 +8,7 @@
         {{-- Edit Form --}}
         <div class="col-md-8">
             <div class="card shadow-sm border-0">
-                <form method="POST" action="{{ route('technician.profile.update') }}">
+                <form method="POST" action="{{ route('technician.profile.update') }}" enctype="multipart/form-data">
                     @csrf
 
                     <div class="card-header pb-0 bg-transparent border-0">
@@ -128,6 +128,31 @@
 
 <hr class="horizontal dark my-5">
 
+{{-- Profile Picture Upload --}}
+<div class="card bg-transparent border-dashed mb-4">
+    <div class="card-body">
+        <h6 class="text-primary mb-3">
+            <i class="fas fa-image me-2"></i>Profile Picture
+        </h6>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <div class="form-group">
+                    <label class="form-label text-muted mb-2">Upload New Profile Picture</label>
+                    <div class="input-group">
+                        <input class="form-control" type="file" name="profile_image" id="profile_image" accept="image/*">
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        Accepted formats: JPG, JPEG, PNG, WebP (Max 2MB)
+                    </small>
+                    @error('profile_image')
+                        <div class="text-danger text-sm mt-2">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card bg-transparent border-dashed mb-4">
     <div class="card-body">
         <h6 class="text-primary mb-3">
@@ -204,9 +229,11 @@
             {{-- Profile Header --}}
             <div class="text-center mb-4">
                 <div class="avatar avatar-xl mx-auto mb-3">
-                    <img src="{{ asset('argon/assets/img/team-2.jpg') }}" 
+                    <img src="{{ $user->profile_image ? asset('storage/' . $user->profile_image) : asset('argon/assets/img/team-2.jpg') }}" 
                          alt="profile_image" 
-                         class="w-100 rounded-circle border border-3 border-light shadow-sm">
+                         id="profile_preview"
+                         class="w-100 rounded-circle border border-3 border-light shadow-sm"
+                         style="object-fit: cover;">
                 </div>
                 <h5 class="mb-1">{{ $user->name }}</h5>
                 <p class="text-muted mb-2">
@@ -479,6 +506,21 @@
                 });
             }
         });
+
+        // Profile image preview
+        const profileImageInput = document.getElementById('profile_image');
+        if (profileImageInput) {
+            profileImageInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        document.getElementById('profile_preview').src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
     });
 </script>
 
