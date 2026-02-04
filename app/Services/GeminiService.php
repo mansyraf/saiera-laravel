@@ -380,7 +380,7 @@ You are SAiERA, an AI-powered repair assistant. Generate specific repair steps b
 DEVICE INFORMATION:
 - Device Type: {$repair->device_type}
 - Brand: {$repair->brand}
-- Model: {$repair->model ?? 'Not specified'}
+- Model: {$repair->model}
 
 DIAGNOSED ISSUE:
 {$diagnosedIssue}
