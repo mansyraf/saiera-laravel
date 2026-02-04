@@ -322,9 +322,15 @@
                 </div>
             </div>
             
-            <a href="{{ route('repairs.show', $lastRepairedDevice->id) }}" class="btn bg-gradient-primary w-100 mb-0">
+            @if ($lastRepairedDevice->workflow_stage === 'diagnosis' || $lastRepairedDevice->workflow_stage === 'diagnosis_result')
+            <a href="{{ route('repairs.diagnosis-result', $lastRepairedDevice->id) }}" class="btn bg-gradient-primary w-100 mb-0">
                 <i class="fas fa-eye me-2"></i> View Details
             </a>
+            @else
+            <a href="{{ route('repairs.summary', $lastRepairedDevice->id) }}" class="btn bg-gradient-primary w-100 mb-0">
+                <i class="fas fa-eye me-2"></i> View Details
+            </a>
+            @endif
             @else
             <div class="text-center py-5">
                 <div class="d-inline-flex align-items-center justify-content-center bg-gradient-secondary shadow border-radius-lg mb-3" style="width: 64px; height: 64px;">
