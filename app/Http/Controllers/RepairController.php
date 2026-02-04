@@ -555,8 +555,8 @@ class RepairController extends Controller
         try {
             $gemini = new GeminiService();
             
-            // Build a prompt that asks the AI to generate diagnostic questions
-            // based on the specific problem described by the user
+            // Use Gemini service to call the AI with the diagnostic questions prompt
+            // Build prompt inline to avoid complexity
             $prompt = "You are a device repair diagnostic assistant. A user reported this problem with their {$repair->device_type}: \"{$repair->problem_description}\"
 
 Generate exactly 5 diagnostic questions that will help identify the root cause of this specific problem. Each question should have 3-4 multiple choice options that are relevant to the reported issue.
@@ -573,6 +573,11 @@ Return ONLY a valid JSON array with NO markdown formatting, no code blocks, just
             // Call the AI service to generate questions
             $aiResponse = $gemini->diagnose($repair, $prompt);
             
+            Log::debug('Diagnosis questions generated from AI', [
+                'repair_id' => $repair->id,
+                'response_length' => strlen($aiResponse),
+            ]);
+
             // Clean and parse the response
             $cleanResponse = preg_replace('/^```json\s*/', '', $aiResponse);
             $cleanResponse = preg_replace('/^```\s*/', '', $cleanResponse);
@@ -584,7 +589,12 @@ Return ONLY a valid JSON array with NO markdown formatting, no code blocks, just
             
             // Validate response is an array
             if (!is_array($questions) || empty($questions)) {
-                throw new \Exception('Invalid AI response format for questions');
+                Log::warning('Invalid diagnosis questions format from AI - using fallback', [
+                    'repair_id' => $repair->id,
+                    'response_preview' => substr($aiResponse, 0, 200),
+                ]);
+                $this->generateFallbackDiagnosisQuestions($repair);
+                return;
             }
             
             // Ensure we have exactly 5 questions with proper structure
@@ -592,6 +602,9 @@ Return ONLY a valid JSON array with NO markdown formatting, no code blocks, just
             
             foreach ($questions as &$q) {
                 if (!isset($q['question']) || !isset($q['options'])) {
+                    Log::warning('Invalid question format - missing question or options', [
+                        'repair_id' => $repair->id,
+                    ]);
                     throw new \Exception('Question format invalid');
                 }
                 $q['options'] = (array) $q['options'];
@@ -601,7 +614,7 @@ Return ONLY a valid JSON array with NO markdown formatting, no code blocks, just
             }
 
             $repair->update(['diagnosis_questions' => $questions]);
-            Log::info('Generated diagnosis questions for repair', [
+            Log::info('Diagnosis questions successfully generated', [
                 'repair_id' => $repair->id,
                 'question_count' => count($questions),
             ]);
@@ -683,9 +696,19 @@ Return ONLY a valid JSON object with NO markdown, NO code blocks, just raw JSON:
 
 Be specific about the likely issue based on the reported problem and answers. For example, if problem is about keyboard, suggest keyboard-specific issues. If about battery, suggest battery issues, etc.";
 
+            Log::info('Diagnosis results generation started', [
+                'repair_id' => $repair->id,
+                'diagnosis_count' => count($repair->diagnosis_results ?? []),
+            ]);
+
             // Call the AI service to generate diagnosis
             $aiResponse = $gemini->diagnose($repair, $prompt);
             
+            Log::debug('Diagnosis results received from AI', [
+                'repair_id' => $repair->id,
+                'response_length' => strlen($aiResponse),
+            ]);
+
             // Clean and parse the response
             $cleanResponse = preg_replace('/^```json\s*/', '', $aiResponse);
             $cleanResponse = preg_replace('/^```\s*/', '', $cleanResponse);
@@ -697,7 +720,12 @@ Be specific about the likely issue based on the reported problem and answers. Fo
             
             // Validate response structure
             if (!is_array($result) || !isset($result['likely_issue']) || !isset($result['confidence_percentage'])) {
-                throw new \Exception('Invalid AI response format for diagnosis');
+                Log::warning('Invalid diagnosis results format from AI - using fallback', [
+                    'repair_id' => $repair->id,
+                    'response_preview' => substr($aiResponse, 0, 200),
+                ]);
+                $this->generateFallbackDiagnosisResults($repair);
+                return;
             }
             
             // Ensure values are in valid ranges
@@ -722,10 +750,12 @@ Be specific about the likely issue based on the reported problem and answers. Fo
                 'workflow_stage' => 'diagnosis_result',
             ]);
 
-            Log::info('Generated diagnosis results for repair', [
+            Log::info('Diagnosis results successfully generated', [
                 'repair_id' => $repair->id,
                 'likely_issue' => $result['likely_issue'],
                 'confidence' => $confidence,
+                'risk_level' => $riskLevel,
+                'path' => $path,
             ]);
         } catch (\Exception $e) {
             Log::error('Error generating diagnosis results', [
@@ -944,96 +974,101 @@ Be specific about the likely issue based on the reported problem and answers. Fo
 
     /**
      * Generate repair steps using AI based on diagnosed issue
+     * 
+     * STATELESS METHOD: This is only called ONCE per repair session when user
+     * clicks "Start Repair". Uses the stateless Gemini method which guarantees
+     * same input (diagnosed issue) → same output (repair steps).
+     * 
+     * @param Repair $repair
+     * @return void
      */
     private function generateRepairSteps(Repair $repair): void
     {
         try {
-            // Get the likely issue from diagnosis
-            $likelyIssue = $repair->likely_issue ?? 'General device issue';
-            $deviceType = $repair->device_type ?? 'laptop';
-            
-            // Build the prompt for repair steps
-            $prompt = <<<PROMPT
-Based on the diagnosed issue: "$likelyIssue" on a $deviceType, 
-generate 5-6 specific repair steps that a user can follow to fix this problem.
+            // Ensure we have a diagnosed issue to base steps on
+            $likelyIssue = $repair->likely_issue ?? null;
+            if (empty($likelyIssue)) {
+                Log::warning('generateRepairSteps called without diagnosis', [
+                    'repair_id' => $repair->id,
+                ]);
+                // Generate fallback if no diagnosis yet
+                $steps = $this->generateFallbackRepairSteps($repair);
+                $repair->update(['repair_steps' => $steps]);
+                return;
+            }
 
-IMPORTANT: Generate a valid JSON array with exactly this structure for each step:
-[
-  {
-    "title": "Step Title Here",
-    "instruction": "Detailed step-by-step instruction for the user",
-    "tools": ["tool1", "tool2", "tool3"],
-    "estimated_time": "10 mins",
-    "risk_warning": "Specific risks or warnings (null if no risks)"
-  }
-]
+            Log::info('Generating repair steps for repair', [
+                'repair_id' => $repair->id,
+                'diagnosed_issue' => $likelyIssue,
+            ]);
 
-Guidelines:
-- Each step should be clear, actionable, and safe
-- Tools should be realistic and commonly available
-- Include specific warnings about risks (electrical, physical damage, etc.)
-- Order steps logically from preparation to testing
-- Make steps specific to the diagnosed issue, not generic
-- Be very specific with tool names and instructions
-- Risk warnings should be null if there's no specific risk for that step
-
-Return ONLY the JSON array, no other text.
-PROMPT;
-
-            // Call GeminiService to generate steps
+            // Use the STATELESS method for deterministic repair step generation
             $gemini = new GeminiService();
-            $stepsJson = $gemini->diagnose($repair, $prompt);
+            $stepsJson = $gemini->generateRepairStepsStateless($repair, $likelyIssue);
             
+            Log::debug('Repair steps JSON response received', [
+                'repair_id' => $repair->id,
+                'response_length' => strlen($stepsJson),
+            ]);
+
             // Parse the JSON response
-            $steps = json_decode($stepsJson, true);
+            $cleanedJson = $this->cleanJsonResponse($stepsJson);
+            $steps = json_decode($cleanedJson, associative: true);
             
             // Validate response is an array
             if (!is_array($steps) || empty($steps)) {
-                Log::warning('AI returned invalid repair steps format', [
+                Log::warning('AI returned invalid repair steps format - using fallback', [
                     'repair_id' => $repair->id,
-                    'response' => $stepsJson,
+                    'response_preview' => substr($stepsJson, 0, 300),
                 ]);
                 $steps = $this->generateFallbackRepairSteps($repair);
             } else {
-                // Validate each step has required fields
+                // Validate each step has required fields and structure
                 $validSteps = [];
-                foreach ($steps as $step) {
-                    if (isset($step['title'], $step['instruction'], $step['estimated_time'])) {
-                        // Ensure tools is an array
-                        $step['tools'] = is_array($step['tools']) ? $step['tools'] : [];
-                        // Ensure risk_warning is set (can be null)
-                        $step['risk_warning'] = $step['risk_warning'] ?? null;
+                foreach ($steps as $index => $step) {
+                    if ($this->validateRepairStep($step, $index, $repair->id)) {
                         $validSteps[] = $step;
                     }
                 }
                 
                 if (empty($validSteps)) {
-                    Log::warning('No valid repair steps after validation', [
+                    Log::warning('No valid repair steps after validation - using fallback', [
                         'repair_id' => $repair->id,
-                        'steps' => $steps,
+                        'attempted_steps' => count($steps),
                     ]);
                     $steps = $this->generateFallbackRepairSteps($repair);
                 } else {
-                    $steps = array_slice($validSteps, 0, 6); // Max 6 steps
+                    // Limit to 6 steps maximum
+                    $steps = array_slice($validSteps, 0, 6);
+                    Log::info('Repair steps validated successfully', [
+                        'repair_id' => $repair->id,
+                        'valid_step_count' => count($steps),
+                        'attempted_step_count' => count($validSteps),
+                    ]);
                 }
             }
             
             $repair->update(['repair_steps' => $steps]);
-            Log::info('Generated repair steps for repair', [
+            Log::info('Repair steps saved to database', [
                 'repair_id' => $repair->id,
+                'final_step_count' => count($steps),
                 'issue' => $likelyIssue,
-                'step_count' => count($steps),
             ]);
         } catch (\Exception $e) {
-            Log::error('Error generating repair steps', [
+            Log::error('Error generating repair steps - using fallback', [
                 'repair_id' => $repair->id,
                 'error' => $e->getMessage(),
+                'exception' => get_class($e),
             ]);
             
-            // Use fallback steps
+            // Use fallback steps when AI fails
             try {
                 $steps = $this->generateFallbackRepairSteps($repair);
                 $repair->update(['repair_steps' => $steps]);
+                Log::info('Fallback repair steps saved', [
+                    'repair_id' => $repair->id,
+                    'step_count' => count($steps),
+                ]);
             } catch (\Exception $fallbackError) {
                 Log::error('Error generating fallback repair steps', [
                     'repair_id' => $repair->id,
@@ -1041,6 +1076,108 @@ PROMPT;
                 ]);
             }
         }
+    }
+
+    /**
+     * Validate a single repair step for required fields and proper structure
+     * 
+     * Required fields: title, instruction, tools (array), estimated_time
+     * Optional fields: risk_warning (can be null)
+     * 
+     * @param mixed $step The step to validate
+     * @param int $index Step index (for logging)
+     * @param int $repairId Repair ID (for logging)
+     * @return bool True if valid, false otherwise
+     */
+    private function validateRepairStep(mixed $step, int $index, int $repairId): bool
+    {
+        // Must be an array or object convertible to array
+        if (!is_array($step) && !is_object($step)) {
+            Log::warning('Invalid repair step format - not array/object', [
+                'repair_id' => $repairId,
+                'step_index' => $index,
+                'type' => gettype($step),
+            ]);
+            return false;
+        }
+
+        // Convert to array if object
+        if (is_object($step)) {
+            $step = (array) $step;
+        }
+
+        // Validate required fields
+        if (!isset($step['title']) || empty(trim($step['title']))) {
+            Log::warning('Invalid repair step - missing title', [
+                'repair_id' => $repairId,
+                'step_index' => $index,
+            ]);
+            return false;
+        }
+
+        if (!isset($step['instruction']) || empty(trim($step['instruction']))) {
+            Log::warning('Invalid repair step - missing instruction', [
+                'repair_id' => $repairId,
+                'step_index' => $index,
+                'title' => $step['title'] ?? 'unknown',
+            ]);
+            return false;
+        }
+
+        if (!isset($step['estimated_time']) || empty(trim($step['estimated_time']))) {
+            Log::warning('Invalid repair step - missing estimated_time', [
+                'repair_id' => $repairId,
+                'step_index' => $index,
+                'title' => $step['title'] ?? 'unknown',
+            ]);
+            return false;
+        }
+
+        // Validate tools is an array (can be empty)
+        if (!isset($step['tools'])) {
+            $step['tools'] = [];
+        } elseif (!is_array($step['tools'])) {
+            // Try to convert to array
+            $step['tools'] = is_string($step['tools']) ? [$step['tools']] : [];
+        }
+
+        // Validate risk_warning (can be null or string)
+        if (!isset($step['risk_warning'])) {
+            $step['risk_warning'] = null;
+        } elseif ($step['risk_warning'] !== null && !is_string($step['risk_warning'])) {
+            Log::warning('Invalid repair step - risk_warning not string or null', [
+                'repair_id' => $repairId,
+                'step_index' => $index,
+                'title' => $step['title'],
+                'risk_type' => gettype($step['risk_warning']),
+            ]);
+            $step['risk_warning'] = null;
+        }
+
+        Log::debug('Repair step validated', [
+            'repair_id' => $repairId,
+            'step_index' => $index,
+            'title' => $step['title'],
+            'has_tools' => count($step['tools'] ?? []) > 0,
+            'has_warning' => !empty($step['risk_warning']),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Clean JSON response by removing markdown code fences
+     * 
+     * @param string $response Raw response from AI
+     * @return string Cleaned JSON string
+     */
+    private function cleanJsonResponse(string $response): string
+    {
+        // Remove markdown code block markers
+        $cleaned = preg_replace('/^```json\s*/i', '', $response);
+        $cleaned = preg_replace('/^```\s*/i', '', $cleaned);
+        $cleaned = preg_replace('/\s*```$/i', '', $cleaned);
+        return trim($cleaned);
     }
 
     /**
