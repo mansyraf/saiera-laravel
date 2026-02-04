@@ -103,7 +103,6 @@ class GeminiService
 
         return $this->executeApiRequest($payload, 'diagnosis');
     }
-
     /**
      * STATELESS REPAIR STEPS METHOD - Deterministic & cacheable
      * This method generates repair steps based ONLY on the diagnosed issue.
