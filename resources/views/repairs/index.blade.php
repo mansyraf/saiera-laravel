@@ -151,36 +151,56 @@
             <div class="card shadow-lg border-0">
                 <div class="card-body p-3">
                     <div class="row align-items-center">
-                        <div class="col-md-8 mb-3 mb-md-0">
-                        <div class="input-group">
-                            <input type="text" class="form-control" placeholder="Search repairs..." id="searchInput">
-                            <button class="btn bg-gradient-primary mb-0 px-3" type="button">
-                                <i class="fas fa-search"></i>
-                            </button>
+                        <div class="col-md-5 mb-3 mb-md-0">
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Search repairs..." id="searchInput">
+                                <button class="btn bg-gradient-primary mb-0 px-3" type="button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
                         </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="d-flex gap-2 justify-content-md-end">
-                                <div class="dropdown">
-                                    <button class="btn bg-gradient-secondary shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                        <i class="fas fa-filter me-2"></i> Status
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="{{ route('repairs.index') }}">All</a></li>
-                                        <li><a class="dropdown-item" href="{{ route('repairs.index', ['status' => 'active']) }}">Active</a></li>
-                                        <li><a class="dropdown-item" href="{{ route('repairs.index', ['status' => 'completed']) }}">Completed</a></li>
-                                        <li><a class="dropdown-item" href="{{ route('repairs.index', ['status' => 'abandoned']) }}">Abandoned</a></li>
-                                    </ul>
+                        <div class="col-md-7">
+                            <div class="d-flex flex-column gap-2">
+                                {{-- Status Filter --}}
+                                <div>
+                                    <div class="btn-group btn-group-sm w-100" role="group">
+                                        @php
+                                            $status = request('status', 'all');
+                                        @endphp
+                                        <a href="{{ route('repairs.index', ['sort' => request('sort'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $status === 'all' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            All
+                                        </a>
+                                        <a href="{{ route('repairs.index', ['status' => 'active', 'sort' => request('sort'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $status === 'active' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            Active
+                                        </a>
+                                        <a href="{{ route('repairs.index', ['status' => 'completed', 'sort' => request('sort'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $status === 'completed' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            Done
+                                        </a>
+                                        <a href="{{ route('repairs.index', ['status' => 'abandoned', 'sort' => request('sort'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $status === 'abandoned' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            Failed
+                                        </a>
+                                    </div>
                                 </div>
-                                <div class="dropdown">
-                                    <button class="btn bg-gradient-secondary shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                        <i class="fas fa-sort me-2"></i> Sort
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="#">Newest First</a></li>
-                                        <li><a class="dropdown-item" href="#">Oldest First</a></li>
-                                        <li><a class="dropdown-item" href="#">Status</a></li>
-                                    </ul>
+
+                                {{-- Sort Options --}}
+                                <div>
+                                    <div class="btn-group btn-group-sm w-100" role="group">
+                                        @php
+                                            $sort = request('sort', 'newest');
+                                        @endphp
+                                        <a href="{{ route('repairs.index', ['sort' => 'newest', 'status' => request('status'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $sort === 'newest' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            <i class="fas fa-sort-amount-down me-1"></i>Newest
+                                        </a>
+                                        <a href="{{ route('repairs.index', ['sort' => 'oldest', 'status' => request('status'), 'q' => request('q')]) }}" 
+                                        class="btn {{ $sort === 'oldest' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                            <i class="fas fa-sort-amount-up me-1"></i>Oldest
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -189,6 +209,7 @@
             </div>
         </div>
     </div>
+
 
     {{-- Repairs Table --}}
     <div class="row">

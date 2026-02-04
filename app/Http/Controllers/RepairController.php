@@ -22,11 +22,38 @@ class RepairController extends Controller
     /* =====================
      | INDEX – Repair History
      ===================== */
-    public function index()
+    public function index(Request $request)
     {
-        $repairs = Repair::where('user_id', Auth::id())
-            ->latest()
-            ->get();
+        $query = Repair::where('user_id', Auth::id());
+
+        // Status filter
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        // Search across brand, model, problem_description and id
+        if ($request->filled('q')) {
+            $term = $request->input('q');
+            $query->where(function ($q) use ($term) {
+                $q->where('brand', 'like', "%{$term}%")
+                  ->orWhere('model', 'like', "%{$term}%")
+                  ->orWhere('problem_description', 'like', "%{$term}%")
+                  ->orWhere('id', 'like', "%{$term}%");
+            });
+        }
+
+        // Sorting
+        $sort = $request->input('sort');
+        if ($sort === 'oldest') {
+            $query->orderBy('created_at', 'asc');
+        } elseif ($sort === 'status') {
+            $query->orderBy('status', 'asc')->orderBy('created_at', 'desc');
+        } else {
+            // default newest first
+            $query->latest();
+        }
+
+        $repairs = $query->get();
 
         return view('repairs.index', compact('repairs'));
     }
@@ -154,11 +181,12 @@ class RepairController extends Controller
      ===================== */
     public function destroy(Repair $repair)
     {
-        // Optional: Only allow deletion of abandoned repairs
-        if ($repair->status !== 'abandoned') {
-            return redirect()->back()->with('error', 'Repair must be abandoned before deletion.');
+        // Allow deletion of abandoned or completed repairs only
+        if (!in_array($repair->status, ['abandoned', 'completed'])) {
+            return redirect()->back()->with('error', 'Only abandoned or completed repairs can be deleted.');
         }
-        
+
+        // Perform deletion
         $repair->delete();
         return redirect()->route('repairs.index')->with('success', 'Repair permanently deleted.');
     }
